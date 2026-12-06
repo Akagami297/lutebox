@@ -1,0 +1,160 @@
+# 🎻 Lutebox
+
+**Compose chiptunes on-chain. Remix anyone. Tips flow back to the original composers.**
+
+Lutebox is a music studio that lives in a Gno.land realm. You write a four-track chiptune (lead, harmony, bass,
+drums) note by note from gnoweb. You can open it up as a jam so others can play along, then press it to freeze it
+forever. Anyone can remix any song, and the family tree of remixes is kept on-chain. When a listener tips a song,
+the money flows up that tree: **the composer keeps 75% and 25% goes to the song it remixed**, generation after
+generation. Original composers earn from every remix of their work, with no label and no middleman.
+
+- **Live on the Onyx testnet:** https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox
+- **Music engine package:** https://onyx.testnets.gno.land/p/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/chiptune
+- **Web player:** [`player/index.html`](player/index.html), one static file (GitHub Pages ready)
+- **Demo video:** _link_
+
+![piano roll rendered by the realm](docs/piano-roll.png)
+
+## Why it's different
+
+Most Gno.land demos are boards, quests, tokens and vaults. Lutebox is the first music app on the chain, and it uses
+Gno's own features to get there:
+
+| Gno feature | How Lutebox uses it |
+| --- | --- |
+| `Render()` + gnoweb | The whole app UI: an SVG piano roll (data-URI image), charts, family trees, `<gno-form>` editors and `<gno-button>` actions. No backend. |
+| `/p/` packages | `chiptune` is a stateless, fully tested music engine (notation, scales, MIDI, ABC sheet music, SVG, JSON) that any realm can import. |
+| `cur realm` crossing | Every write checks `cur.IsCurrent()` and reads the caller from `cur.Previous()`. Role checks guard composer-only actions. |
+| Native coins + banker | Tips are split along the remix lineage and paid out in the same transaction, with the documented `IsUserCall()` + `OriginSend()` payment guard. |
+| Readable on-chain source | Every rule, including the royalty formula, can be read on-chain next to the app. |
+| Public RPC | The web player reads songs with a plain `abci_query`, with no indexer and no API server. |
+
+## How to use it
+
+### In gnoweb (no install)
+
+1. Open the realm and press **🎼 Compose a new song**. gnoweb pre-fills `Compose(title, key, scale, tempo)`.
+   Sign with Adena or copy the `gnokey` command.
+2. On the song page, use the **Edit** form to set one step, or **Write** to paste a whole 32-symbol track.
+3. Press **👏 Applaud**, **🔀 Remix** or **💰 Tip 1 GNOT** on any song.
+4. Open the **🎼 Sheet music** page to get the song as ABC notation, or open the web player to hear it.
+
+### The notation
+
+Each track has 32 steps (two bars of 16th notes), one symbol per step:
+
+| Symbol | Meaning |
+| --- | --- |
+| `.` | rest |
+| `-` | hold the previous note |
+| `0`-`9`, `a`-`e` | scale degree 0-14 (`0` is the root) |
+| `k` `s` `h` `o` | drums: kick, snare, closed hat, open hat |
+
+```
+Lead     0-2-4-..7-6-4-2-0-......4-2-0...
+Bass     0---....4---....5---....4---....
+Drums    k.h.s.h.k.h.s.h.k.h.s.h.k.hks.ho
+```
+
+Notes are **scale degrees**, so nothing can be out of key, and `Retune` moves the whole song to a new key or mode
+(major, minor, dorian, phrygian, harmonic minor, pentatonic, minor pentatonic, blues).
+
+### From the command line
+
+```sh
+REALM=gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox
+RPC="-remote https://rpc.onyx.testnets.gno.land:443 -chainid onyx-1 -gas-fee 50000ugnot -gas-wanted 20000000 -broadcast"
+
+gnokey maketx call -pkgpath $REALM -func Compose -args "Mead Hall Jig" -args D -args dorian -args 132 $RPC mykey
+gnokey maketx call -pkgpath $REALM -func Write -args 1 -args 0 -args "0-2-4-..7-6-4-2-0-......4-2-0..." $RPC mykey
+gnokey maketx call -pkgpath $REALM -func Remix -args 1 -args "My Version" $RPC mykey
+gnokey maketx call -pkgpath $REALM -func Tip -args 1 -send 1000000ugnot $RPC mykey
+```
+
+### Realm API
+
+| Function | Who | What |
+| --- | --- | --- |
+| `Compose(title, key, scale, tempo) uint64` | anyone | new empty song |
+| `Write(id, track, pattern)` | composer, or anyone in a jam | replace a track |
+| `Edit(id, track, step, note)` | composer, or anyone in a jam | change one step |
+| `Retune(id, key, scale, tempo)` / `Rename(id, title)` | composer | |
+| `SetJam(id, open)` | composer | open or close collaborative editing |
+| `Press(id)` | composer | freeze the song forever |
+| `Remix(id, title) uint64` | anyone | fork with lineage |
+| `Applaud(id)` | anyone but the composer, once | |
+| `Tip(id)` + `-send Nugnot` | wallets (direct call) | pays the lineage, min 1000 ugnot |
+| `SongJSON(id)`, `SongABC(id)`, `Lineage(id)`, `Royalties(id, amount)`, `SongCount()` | read | |
+
+Pages: `:` home · `:songs/N` · `:song/ID` · `:song/ID/abc` · `:song/ID/json` · `:song/ID/tree` · `:composer/ADDR` · `:guide`
+
+## Royalty cascade
+
+```
+Royalties(id, amount):
+  level 0 (the tipped song)  keeps 75%, forwards 25% to its parent
+  level 1                    keeps 75% of that, forwards 25%
+  ...                        up to 8 generations; the oldest ancestor keeps the rest
+```
+
+A 1 GNOT tip on a remix of a remix pays **0.75 / 0.1875 / 0.0625 GNOT**. Integer math always adds up to exactly the
+tip, the realm keeps nothing, and every share is visible on the song page before you tip.
+
+## Architecture
+
+```
+gno/
+├── p/chiptune/          gno.land/p/<ns>/chiptune: stateless music engine
+│   ├── chiptune.gno     notation, validation, scales, keys, MIDI, contour
+│   ├── abc.gno          ABC sheet-music export (bar lines, ties, accidentals)
+│   ├── svg.gno          piano-roll SVG + Markdown data-URI image
+│   ├── json.gno         JSON export for players
+│   └── chiptune_test.gno
+└── r/lutebox/           gno.land/r/<ns>/lutebox: the app
+    ├── lutebox.gno      state, permissions, compose/edit/remix/press/applaud/tip
+    ├── royalty.gno      lineage royalty split (pure, tested)
+    ├── render.gno       every gnoweb page
+    └── lutebox_test.gno lifecycle, permissions, royalties, payment guard, rendering
+player/index.html        WebAudio player, reads songs over JSON-RPC
+scripts/                 deploy.sh, call.sh, seed.sh (local gnodev or Onyx)
+```
+
+Security notes:
+- Payment entry point `Tip` follows the Gno security guide: `cur.Previous().IsUserCall()` together with
+  `unsafe.OriginSend()` (ugnot only, minimum 1000). A test proves an intermediate code realm is rejected.
+- Caller identity always comes from `cur.Previous()` read inside the crossing function, after `cur.IsCurrent()`.
+- Titles use a strict character set, so no user text can inject Markdown, SVG or JSON. Player URLs must be `https://`
+  without quote or bracket characters.
+- Pressed songs are immutable. A remix copies the music by value, so editing a remix never touches its parent.
+
+## Development
+
+Requirements: Go 1.25+ and the gno toolchain at the version Onyx runs (`v1.8.1`).
+
+```sh
+git clone --branch v1.8.1 https://github.com/gnolang/gno gnosrc
+export GNOROOT=$PWD/gnosrc
+(cd gnosrc && go install ./gnovm/cmd/gno ./gno.land/cmd/gnokey && cd contribs/gnodev && go install .)
+
+cd gno/p/chiptune && gno test -v .      # 11 tests
+cd ../../r/lutebox && gno test -v .     # 7 tests
+
+# local chain + gnoweb on http://127.0.0.1:8888
+cd gno && gnodev local -add-account <your-g1-address>=100000000000ugnot \
+  -paths gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox
+NETWORK=local ./scripts/seed.sh mykey
+```
+
+Deploy to Onyx (fund the key at https://faucet.gno.land first):
+
+```sh
+NS=<your-g1-address> KEY=mykey ./scripts/deploy.sh   # deploy under your own namespace: update the module paths in gnomod.toml + imports
+./scripts/seed.sh mykey                              # optional demo content
+```
+
+Then host `player/` on GitHub Pages and point the realm at it:
+`./scripts/call.sh mykey SetPlayerURL https://<you>.github.io/lutebox/player/`
+
+## License
+
+MIT
