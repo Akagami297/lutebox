@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lutebox player</title>
+<style>
+  :root { --bg:#1c1410; --panel:#2a1f19; --ink:#fde68a; --muted:#bba68a; --lead:#f5a524; --harm:#a78bfa; --bass:#34d399; --drum:#f87171; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--bg); color:var(--ink); }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  .sub { color: var(--muted); margin-bottom: 20px; }
+  .panel { background: var(--panel); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  label { color: var(--muted); font-size: 12px; display:block; margin-bottom:4px; }
+  input, select, button { font: inherit; border-radius: 8px; border: 1px solid #4a3a2f; background:#140e0b; color: var(--ink); padding: 8px 10px; }
+  button { cursor:pointer; background:#3b2a20; }
+  button.primary { background: var(--lead); color:#1c1410; border:none; font-weight:bold; font-size:18px; padding: 10px 22px; }
+  .row { display:flex; gap:12px; flex-wrap: wrap; align-items:flex-end; }
+  .row > div { flex: 1 1 160px; }
+  #title { font-size: 22px; margin: 0; }
+  #meta { color: var(--muted); margin: 4px 0 12px; }
+  canvas { width: 100%; background:#140e0b; border-radius: 10px; display:block; }
+  .tracks { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .tracks label { display:inline-flex; gap:6px; align-items:center; color: var(--ink); font-size:14px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  #status { color: var(--muted); font-size: 13px; min-height: 1.2em; }
+  a { color: var(--lead); }
+  table { width:100%; border-collapse: collapse; }
+  td { padding: 6px 4px; border-bottom: 1px solid #3a2c23; }
+  tr.song { cursor:pointer; } tr.song:hover { background:#33261e; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎻 Lutebox player</h1>
+  <div class="sub">Plays chiptunes stored in a Gno.land realm. Nothing here is stored off-chain.</div>
+
+  <div class="panel">
+    <div class="row">
+      <div><label for="rpc">RPC endpoint</label><input id="rpc" style="width:100%"></div>
+      <div><label for="realm">Realm</label><input id="realm" style="width:100%"></div>
+      <div style="flex:0 0 90px"><label for="sid">Song #</label><input id="sid" type="number" min="1" style="width:100%"></div>
+      <div style="flex:0 0 auto"><button id="load">Load</button></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <p id="title">…</p>
+    <div id="meta"></div>
+    <canvas id="roll" width="1700" height="520"></canvas>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:0 0 auto"><button id="play" class="primary">▶ Play</button></div>
+      <div style="flex:0 0 auto"><label><input type="checkbox" id="loop" checked> loop</label></div>
+      <div class="tracks" id="mutes"></div>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <div class="panel">
+    <strong>Latest songs</strong>
+    <table id="list"></table>
+  </div>
+</main>
+<script>
+"use strict";
+// ---- configuration -------------------------------------------------------
+const DEFAULTS = {
+  rpc: "https://rpc.onyx.testnets.gno.land:443",
+  realm: "gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox",
+  web: "https://onyx.testnets.gno.land",
+};
+const qs = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+$("rpc").value = qs.get("rpc") || DEFAULTS.rpc;
+$("realm").value = qs.get("realm") || DEFAULTS.realm;
+$("sid").value = qs.get("id") || "1";
+const COLORS = ["#f5a524", "#a78bfa", "#34d399", "#f87171"];
+const muted = [false, false, false, false];
+
+// ---- chain access: plain JSON-RPC abci_query, no wallet needed ----------
+async function abciQuery(path, data) {
+  const res = await fetch($("rpc").value, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query",
+      params: { path, data: btoa(unescape(encodeURIComponent(data))) } }),
+  });
+  const body = await res.json();
+  const rb = body.result && body.result.response && body.result.response.ResponseBase;
+  if (!rb) throw new Error("bad RPC response");
+  if (rb.Error) throw new Error(rb.Log || "query failed");
+  return decodeURIComponent(escape(atob(rb.Data || "")));
+}
+const render = (path) => abciQuery("vm/qrender", $("realm").value + ":" + path);
+async function songCount() {
+  const out = await abciQuery("vm/qeval", $("realm").value + ".SongCount()");
+  return parseInt(out.replace(/[^0-9]/g, ""), 10) || 0;
+}
+async function fetchSong(id) { return JSON.parse(await render("song/" + id + "/json")); }
+
+// ---- synthesis -------------------------------------------------------------
+let ctx = null, noise = null;
+function audio() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return ctx;
+}
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+function tone(type, midi, t, dur, gain) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = hz(midi);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(gain, t + 0.005);
+  g.gain.setValueAtTime(gain, t + dur * 0.85);
+  g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function drum(note, t) {
+  if (note === 36) { // kick: falling sine
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.2); return;
+  }
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = noise;
+  const len = note === 38 ? 0.14 : note === 46 ? 0.3 : 0.04;
+  f.type = note === 38 ? "bandpass" : "highpass";
+  f.frequency.value = note === 38 ? 1800 : 7000;
+  g.gain.setValueAtTime(note === 38 ? 0.5 : 0.22, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(t); src.stop(t + len + 0.01);
+}
+const VOICES = [["square", 0.12], ["sawtooth", 0.06], ["triangle", 0.3]];
+
+function scheduleLoop(song, t0) {
+  const step = 60 / song.tempo / 4;
+  song.tracks.forEach((tr, ti) => {
+    if (muted[ti]) return;
+    const m = tr.midi;
+    for (let i = 0; i < m.length; i++) {
+      if (m[i] < 0) continue;
+      if (ti === 3) { drum(m[i], t0 + i * step); continue; }
+      let len = 1; while (i + len < m.length && m[i + len] === -2) len++;
+      tone(VOICES[ti][0], m[i], t0 + i * step, len * step, VOICES[ti][1]);
+    }
+  });
+  return song.steps * step;
+}
+
+// ---- piano roll ------------------------------------------------------------
+function draw(song, playStep) {
+  const c = $("roll"), g = c.getContext("2d"), W = c.width, H = c.height;
+  g.fillStyle = "#140e0b"; g.fillRect(0, 0, W, H);
+  if (!song) return;
+  const notes = song.tracks.slice(0, 3).flatMap(t => t.midi.filter(n => n >= 0));
+  let lo = Math.min(...notes, 999), hi = Math.max(...notes, 0);
+  if (lo > hi) { lo = 60; hi = 72; }
+  lo -= 2; hi += 2;
+  const gut = 50, drumH = 80, cw = (W - gut - 10) / song.steps, rh = (H - drumH - 20) / (hi - lo + 1);
+  for (let p = lo; p <= hi; p++) {
+    if ([1, 3, 6, 8, 10].includes(p % 12)) { g.fillStyle = "#1f1712"; g.fillRect(gut, 10 + (hi - p) * rh, W, rh); }
+    if (p % 12 === 0) { g.fillStyle = "#8b7a66"; g.font = "18px monospace"; g.fillText("C" + (p / 12 - 1), 6, 10 + (hi - p + 1) * rh); }
+  }
+  for (let i = 0; i <= song.steps; i += 4) {
+    g.fillStyle = i % 16 === 0 ? "#6b5442" : "#3a2c23";
+    g.fillRect(gut + i * cw, 10, 2, H - 20);
+  }
+  if (playStep >= 0) { g.fillStyle = "rgba(253,230,138,0.18)"; g.fillRect(gut + playStep * cw, 10, cw, H - 20); }
+  [2, 1, 0].forEach(ti => {
+    const m = song.tracks[ti].midi;
+    g.fillStyle = muted[ti] ? "#4a3a2f" : COLORS[ti];
+    for (let i = 0; i < m.length; i++) {
+      if (m[i] < 0) continue;
+      let len = 1; while (i + len < m.length && m[i + len] === -2) len++;
+      g.fillRect(gut + i * cw + 2, 10 + (hi - m[i]) * rh + 1, len * cw - 4, Math.max(rh - 2, 3));
+    }
+  });
+  const lanes = { 36: 0, 38: 1, 42: 2, 46: 3 };
+  const dm = song.tracks[3].midi, top = H - drumH;
+  g.fillStyle = muted[3] ? "#4a3a2f" : COLORS[3];
+  for (let i = 0; i < dm.length; i++) {
+    if (dm[i] in lanes) g.fillRect(gut + i * cw + 6, top + lanes[dm[i]] * 18, cw - 12, 14);
+  }
+  g.fillStyle = "#8b7a66"; g.font = "13px monospace";
+  ["kick", "snare", "hat", "open"].forEach((n, k) => g.fillText(n, 6, top + k * 18 + 12));
+}
+
+// ---- app -------------------------------------------------------------------
+let current = null, playing = false, timer = null, startAt = 0, loopLen = 0;
+
+function setStatus(s) { $("status").textContent = s; }
+function webLink(path) {
+  const rel = $("realm").value.replace(/^gno\.land/, "");
+  return (qs.get("web") || DEFAULTS.web) + rel + (path ? ":" + path : "");
+}
+
+async function load(id) {
+  stop();
+  setStatus("Loading song #" + id + " from the chain…");
+  try {
+    current = await fetchSong(id);
+  } catch (e) { setStatus("Could not load song #" + id + ": " + e.message); return; }
+  $("sid").value = id;
+  $("title").textContent = "🎵 " + current.title;
+  $("meta").innerHTML = "";
+  const meta = `#${current.id} · ${current.key} ${current.scale} · ${current.tempo} bpm · 👏 ${current.applause}` +
+    (current.pressed ? " · 💿 pressed" : "") + " · ";
+  $("meta").append(meta);
+  const a = document.createElement("a");
+  a.href = webLink("song/" + current.id); a.textContent = "open in gnoweb (edit, remix, tip)"; a.target = "_blank";
+  $("meta").append(a);
+  draw(current, -1);
+  setStatus("Loaded from " + $("rpc").value);
+  history.replaceState(null, "", "?" + new URLSearchParams({ id, ...(qs.get("rpc") ? { rpc: $("rpc").value } : {}),
+    ...(qs.get("realm") ? { realm: $("realm").value } : {}) }));
+}
+
+function play() {
+  if (!current) return;
+  const ac = audio(); ac.resume();
+  playing = true; $("play").textContent = "■ Stop";
+  startAt = ac.currentTime + 0.08;
+  loopLen = scheduleLoop(current, startAt);
+  let nextAt = startAt + loopLen;
+  const stepDur = 60 / current.tempo / 4;
+  const tick = () => {
+    if (!playing) return;
+    const now = ac.currentTime;
+    if (now > nextAt - 0.25) {
+      if ($("loop").checked) { scheduleLoop(current, nextAt); startAt = nextAt; nextAt += loopLen; }
+      else if (now > nextAt) { stop(); return; }
+    }
+    const s = Math.floor((now - startAt) / stepDur);
+    draw(current, s >= 0 && s < current.steps ? s : -1);
+    timer = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function stop() {
+  playing = false; $("play").textContent = "▶ Play";
+  if (timer) cancelAnimationFrame(timer);
+  if (ctx) { ctx.close(); ctx = null; }
+  draw(current, -1);
+}
+
+async function loadList() {
+  try {
+    const n = await songCount();
+    const tbl = $("list"); tbl.innerHTML = "";
+    for (let id = n; id >= Math.max(1, n - 11); id--) {
+      const s = await fetchSong(id);
+      const tr = document.createElement("tr"); tr.className = "song";
+      const cells = [`#${s.id}`, s.title, `${s.key} ${s.scale}`, `👏 ${s.applause}`];
+      for (const c of cells) { const td = document.createElement("td"); td.textContent = c; tr.append(td); }
+      tr.onclick = () => load(s.id);
+      tbl.append(tr);
+    }
+  } catch (e) { setStatus("Could not list songs: " + e.message); }
+}
+
+["Lead", "Harmony", "Bass", "Drums"].forEach((n, i) => {
+  const l = document.createElement("label");
+  l.innerHTML = `<input type="checkbox" checked> <span class="dot" style="background:${COLORS[i]}"></span> ${n}`;
+  l.querySelector("input").onchange = (e) => { muted[i] = !e.target.checked; draw(current, -1); };
+  $("mutes").append(l);
+});
+$("play").onclick = () => (playing ? stop() : play());
+$("load").onclick = () => { load(parseInt($("sid").value, 10) || 1); loadList(); };
+load(parseInt($("sid").value, 10) || 1);
+loadList();
+</script>
+</body>
+</html>
