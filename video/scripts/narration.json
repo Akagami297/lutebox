@@ -1,0 +1,12 @@
+[
+ {"id":"s1_hook","text":"This tune doesn't live in a file. Every note is stored on chain, on Gno.land. And when someone remixes it, the original composers get paid."},
+ {"id":"s2_idea","text":"Meet Lutebox, an on-chain chiptune studio. A song is four tracks of thirty-two steps, kept inside a Gno realm, and rendered natively by gnoweb. No custom frontend required."},
+ {"id":"s3_compose","text":"Composing is just a transaction. I call Compose for a new song in G major, then Write one pattern per track: lead, harmony, bass and drums."},
+ {"id":"s3b_page","text":"The realm renders the song page with an SVG piano roll, a tab view, and edit forms, so anyone in an open jam can change a single note right from the browser."},
+ {"id":"s4_player","text":"Press play, and a tiny static player reads the song over plain JSON RPC and synthesizes it in Web Audio: square lead, sawtooth harmony, triangle bass, and noise drums."},
+ {"id":"s5_remix","text":"Remixing forks a song and records its parent. Here, the remixer turns Night Shift Dub into Last Round, the fourth generation of this family tree."},
+ {"id":"s5b_tip","text":"Now a fan tips one GNOT. The realm walks the lineage: seventy-five percent goes to the remixer, and a quarter flows upstream at each generation, all the way back to the original Mead Hall Jig."},
+ {"id":"s5c_scan","text":"One transaction, five transfers, all verifiable on gnoscan."},
+ {"id":"s6_tech","text":"Under the hood, a reusable chiptune package parses keys, scales and patterns, and exports ABC sheet music, JSON and SVG. The realm adds remixes, jams and royalties, with eighteen passing tests."},
+ {"id":"s7_close","text":"Lutebox. Compose, remix, and tip, live on the Onyx testnet. Links are in the description."}
+]

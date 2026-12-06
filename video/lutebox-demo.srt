@@ -1,0 +1,128 @@
+1
+00:00:01,100 --> 00:00:03,107
+This tune doesn't live in a file.
+
+2
+00:00:03,057 --> 00:00:05,869
+Every note is stored on chain, on Gno.land.
+
+3
+00:00:05,869 --> 00:00:09,523
+And when someone remixes it, the original composers get paid.
+
+4
+00:00:11,200 --> 00:00:14,036
+Meet Lutebox, an on-chain chiptune studio.
+
+5
+00:00:13,986 --> 00:00:17,548
+A song is four tracks of thirty-two steps, kept inside a Gno
+
+6
+00:00:17,548 --> 00:00:19,863
+realm, and rendered natively by gnoweb.
+
+7
+00:00:19,863 --> 00:00:21,859
+No custom frontend required.
+
+8
+00:00:23,300 --> 00:00:25,463
+Composing is just a transaction.
+
+9
+00:00:25,413 --> 00:00:29,188
+I call Compose for a new song in G major, then Write one
+
+10
+00:00:29,188 --> 00:00:32,492
+pattern per track: lead, harmony, bass and drums.
+
+11
+00:00:34,300 --> 00:00:37,876
+The realm renders the song page with an SVG piano roll, a tab
+
+12
+00:00:37,876 --> 00:00:41,334
+view, and edit forms, so anyone in an open jam can change a
+
+13
+00:00:41,334 --> 00:00:43,386
+single note right from the browser.
+
+14
+00:00:45,000 --> 00:00:49,110
+Press play, and a tiny static player reads the song over plain
+
+15
+00:00:49,110 --> 00:00:52,689
+JSON RPC and synthesizes it in Web Audio: square lead,
+
+16
+00:00:52,689 --> 00:00:55,937
+sawtooth harmony, triangle bass, and noise drums.
+
+17
+00:00:58,900 --> 00:01:01,796
+Remixing forks a song and records its parent.
+
+18
+00:01:01,746 --> 00:01:05,190
+Here, the remixer turns Night Shift Dub into Last Round, the
+
+19
+00:01:05,190 --> 00:01:07,371
+fourth generation of this family tree.
+
+20
+00:01:08,700 --> 00:01:10,755
+Now a fan tips one GNOT.
+
+21
+00:01:10,705 --> 00:01:14,073
+The realm walks the lineage: seventy-five percent goes to the
+
+22
+00:01:14,073 --> 00:01:17,441
+remixer, and a quarter flows upstream at each generation, all
+
+23
+00:01:17,441 --> 00:01:19,815
+the way back to the original Mead Hall Jig.
+
+24
+00:01:21,800 --> 00:01:26,054
+One transaction, five transfers, all verifiable on gnoscan.
+
+25
+00:01:28,000 --> 00:01:32,323
+Under the hood, a reusable chiptune package parses keys,
+
+26
+00:01:32,323 --> 00:01:36,801
+scales and patterns, and exports ABC sheet music, JSON and
+
+27
+00:01:36,801 --> 00:01:37,110
+SVG.
+
+28
+00:01:37,060 --> 00:01:40,795
+The realm adds remixes, jams and royalties, with eighteen
+
+29
+00:01:40,795 --> 00:01:41,712
+passing tests.
+
+30
+00:01:43,900 --> 00:01:45,041
+Lutebox.
+
+31
+00:01:44,991 --> 00:01:48,958
+Compose, remix, and tip, live on the Onyx testnet.
+
+32
+00:01:48,958 --> 00:01:50,532
+Links are in the description.
+

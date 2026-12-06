@@ -1,0 +1,6 @@
+{
+  "name": "lutebox-demo-video",
+  "private": true,
+  "description": "Headless capture of the live Onyx pages for the Lutebox demo video",
+  "dependencies": { "puppeteer-core": "^23" }
+}
