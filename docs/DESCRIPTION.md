@@ -18,6 +18,7 @@ Compose chiptunes on-chain, remix anyone, and tips flow back up the remix tree t
 - Repo: https://github.com/Akagami297/lutebox
 - Live realm (Onyx): https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox
 - Web player: https://akagami297.github.io/lutebox/
+- Demo video: https://youtu.be/3phRVaD5MPw
 
 ## Tags
 

@@ -14,7 +14,7 @@ generation. Original composers earn from every remix of their work, with no labe
   - Remix family tree: https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox:song/5/tree
 - **Music engine package:** https://onyx.testnets.gno.land/p/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/chiptune
 - **Web player:** https://akagami297.github.io/lutebox/ (source in [`player/index.html`](player/index.html)). Song pages on gnoweb have a **▶ Play** button that opens this player with the song already loaded.
-- **Demo video:** 1080p, ~2 min, recorded from the live testnet (upload link to follow). It is rebuilt from scratch by [`video/`](video/), following [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+- **Demo video:** [watch on YouTube](https://youtu.be/3phRVaD5MPw) (1080p, ~2 min, recorded from the live testnet; [MP4 download](https://github.com/Akagami297/lutebox/releases/download/demo-v1/lutebox-demo.mp4)). It is rebuilt from scratch by [`video/`](video/), following [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
 ### On-chain demo (seeded 2026-12-06)
 
