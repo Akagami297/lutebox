@@ -8,11 +8,12 @@ forever. Anyone can remix any song, and the family tree of remixes is kept on-ch
 the money flows up that tree: **the composer keeps 75% and 25% goes to the song it remixed**, generation after
 generation. Original composers earn from every remix of their work, with no label and no middleman.
 
+- **Source:** https://github.com/Akagami297/lutebox
 - **Live on the Onyx testnet (chain-id `onyx-1`):** https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox
   - Song #4 (tipped remix): https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox:song/4
   - Remix family tree: https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox:song/5/tree
 - **Music engine package:** https://onyx.testnets.gno.land/p/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/chiptune
-- **Web player:** [`player/index.html`](player/index.html), one static file (GitHub Pages ready). Until Pages is on, open the file locally with `?id=1&rpc=https://rpc.onyx.testnets.gno.land:443`.
+- **Web player:** https://akagami297.github.io/lutebox/ (source in [`player/index.html`](player/index.html)). Song pages on gnoweb have a **▶ Play** button that opens this player with the song already loaded.
 - **Demo video:** _to be recorded — see [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)_
 
 ### On-chain demo (seeded 2026-12-06)
@@ -42,6 +43,7 @@ Other deployment transactions (Onyx):
 | Remix #1 → #4 | 1665974 | [`DA0F741B…800BD7`](https://gnoscan.io/transactions/details?txhash=DA0F741B6AADA43590BB1841BCC04DE2BBFE1C60770578AE434F8007A1800BD7) |
 | Remix #4 → #5 | 1665977 | [`07714549…D471BB`](https://gnoscan.io/transactions/details?txhash=0771454999AFE782CF5A612A5A3C1D9DA2159FBB879D4FC613EC838E21D471BB) |
 | Tip 1 GNOT on #4 | 1665984 | [`EB1F4458…03ECCB`](https://gnoscan.io/transactions/details?txhash=EB1F44583EFB9111AAEA884B465AB35824EB910336917EE549F5E0D74303ECCB) |
+| Set the ▶ Play button (`SetPlayerURL`) | 1666179 | [`85A1648D…8A4E8F`](https://gnoscan.io/transactions/details?txhash=85A1648D693D9E011BF475529EA4B2D0C0493797059DEA91AD0E94687B8A4E8F) |
 
 ![piano roll rendered by the realm](docs/piano-roll.png)
 
