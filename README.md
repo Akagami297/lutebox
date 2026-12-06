@@ -8,10 +8,40 @@ forever. Anyone can remix any song, and the family tree of remixes is kept on-ch
 the money flows up that tree: **the composer keeps 75% and 25% goes to the song it remixed**, generation after
 generation. Original composers earn from every remix of their work, with no label and no middleman.
 
-- **Live on the Onyx testnet:** https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox
+- **Live on the Onyx testnet (chain-id `onyx-1`):** https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox
+  - Song #4 (tipped remix): https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox:song/4
+  - Remix family tree: https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox:song/5/tree
 - **Music engine package:** https://onyx.testnets.gno.land/p/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/chiptune
-- **Web player:** [`player/index.html`](player/index.html), one static file (GitHub Pages ready)
-- **Demo video:** _link_
+- **Web player:** [`player/index.html`](player/index.html), one static file (GitHub Pages ready). Until Pages is on, open the file locally with `?id=1&rpc=https://rpc.onyx.testnets.gno.land:443`.
+- **Demo video:** _to be recorded — see [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)_
+
+### On-chain demo (seeded 2026-12-06)
+
+Five songs are already on the realm, including a three-level remix family and a 1 GNOT tip that split 75/25:
+
+| Song | What |
+| --- | --- |
+| [#1 Mead Hall Jig](https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox:song/1) | Original, pressed. Received **0.25 GNOT** in royalties. |
+| [#2 The Dragon's Tab](https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox:song/2) | Slow harmonic-minor tune. |
+| [#3 Goblin Party](https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox:song/3) | Open jam — anyone can add notes. |
+| [#4 Mead Hall Jig - Night Shift](https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox:song/4) | Remix of #1, retuned to E minor. Received **0.75 GNOT** of the tip. |
+| [#5 Night Shift Dub](https://onyx.testnets.gno.land/r/g1jkf2y770ekgzpy6g54n6er33u2j4d7q5xa8wa8/lutebox:song/5) | Remix of #4. |
+
+**Tip transaction** (listener sent 1 GNOT to song #4; the realm paid 0.75 GNOT to the remixer and 0.25 GNOT to the original composer in the same tx):
+
+- Height `1665984`
+- Hash `EB1F44583EFB9111AAEA884B465AB35824EB910336917EE549F5E0D74303ECCB`
+- Explorer: https://gnoscan.io/transactions/details?txhash=EB1F44583EFB9111AAEA884B465AB35824EB910336917EE549F5E0D74303ECCB
+
+Other deployment transactions (Onyx):
+
+| What | Height | Tx hash |
+| --- | ---: | --- |
+| Deploy `chiptune` package | 1665932 | [`7EED2463…8DDFBC`](https://gnoscan.io/transactions/details?txhash=7EED24637529D65D5BA7EA5B29D39F11F95058511C71F2423C694FB36B8DDFBC) |
+| Deploy `lutebox` realm | 1665933 | [`9CB64794…60EACE`](https://gnoscan.io/transactions/details?txhash=9CB64794E8AB19FAC60E25AE2D3CF9E86F92780437FB334D571D296DB060EACE) |
+| Remix #1 → #4 | 1665974 | [`DA0F741B…800BD7`](https://gnoscan.io/transactions/details?txhash=DA0F741B6AADA43590BB1841BCC04DE2BBFE1C60770578AE434F8007A1800BD7) |
+| Remix #4 → #5 | 1665977 | [`07714549…D471BB`](https://gnoscan.io/transactions/details?txhash=0771454999AFE782CF5A612A5A3C1D9DA2159FBB879D4FC613EC838E21D471BB) |
+| Tip 1 GNOT on #4 | 1665984 | [`EB1F4458…03ECCB`](https://gnoscan.io/transactions/details?txhash=EB1F44583EFB9111AAEA884B465AB35824EB910336917EE549F5E0D74303ECCB) |
 
 ![piano roll rendered by the realm](docs/piano-roll.png)
 
